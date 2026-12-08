@@ -49,6 +49,14 @@ jobs:
           Copy-Item LICENSE ausgabe/app/LICENSE.txt
           & ausgabe/app/ffmpeg/ffmpeg.exe -hide_banner -version | Select-Object -First 1
 
+      - name: Selbsttest
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $p = Start-Process -FilePath ausgabe/app/MediathekStudio.exe -ArgumentList "--selbsttest", "$pwd\selbsttest.txt" -Wait -PassThru
+          Get-Content selbsttest.txt
+          if ($p.ExitCode -ne 0) { Write-Host "::error::Selbsttest fehlgeschlagen"; exit 1 }
+
       - name: Installer bauen
         shell: pwsh
         run: |

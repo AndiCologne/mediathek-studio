@@ -187,12 +187,12 @@ public static class FFmpeg
     // MARK: Umwandeln
 
     public static async Task UmwandelnAsync(string quelle, string ziel, Spuren spuren, ExportPreset preset,
-        int dauer, Action<double> fortschritt, CancellationToken abbruch)
+        int dauer, Action<double> fortschritt, CancellationToken abbruch, int maxSekunden = 0)
     {
         var nochmal = false;
         try
         {
-            await EinmalUmwandelnAsync(quelle, ziel, spuren, preset, dauer, fortschritt, abbruch);
+            await EinmalUmwandelnAsync(quelle, ziel, spuren, preset, dauer, fortschritt, abbruch, maxSekunden);
         }
         catch (FFmpegFehler) when (!abbruch.IsCancellationRequested && preset != ExportPreset.Original)
         {
@@ -203,7 +203,7 @@ public static class FFmpeg
         {
             // Der Grafikkarten-Encoder hat versagt: noch einmal mit dem Prozessor
             fortschritt(0);
-            await EinmalUmwandelnAsync(quelle, ziel, spuren, preset, dauer, fortschritt, abbruch);
+            await EinmalUmwandelnAsync(quelle, ziel, spuren, preset, dauer, fortschritt, abbruch, maxSekunden);
         }
     }
 
@@ -217,7 +217,7 @@ public static class FFmpeg
     }
 
     private static async Task EinmalUmwandelnAsync(string quelle, string ziel, Spuren spuren, ExportPreset preset,
-        int dauer, Action<double> fortschritt, CancellationToken abbruch)
+        int dauer, Action<double> fortschritt, CancellationToken abbruch, int maxSekunden)
     {
         var ffmpeg = Pfad("ffmpeg") ?? throw new FFmpegFehler("ffmpeg wurde nicht gefunden. Bitte Mediathek Studio neu installieren.");
         var args = new List<string>
@@ -228,6 +228,7 @@ public static class FFmpeg
         };
         if (spuren.Audio is { } a) args.AddRange(["-map", $"0:{a}"]);
         args.AddRange(await ArgumenteAsync(preset));
+        if (maxSekunden > 0) args.AddRange(["-t", maxSekunden.ToString()]);
         args.AddRange(["-movflags", "+faststart", "-f", "mp4", "-progress", "pipe:1", ziel]);
 
         var psi = new ProcessStartInfo(ffmpeg)
