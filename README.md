@@ -10,6 +10,10 @@ auf einer SSD, einer internen Platte oder einem NAS ablegen.
 
 > Status: frühe Entwicklung (Version 0.3).
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="Mediathek Studio: Filmliste mit IMDb-Bewertungen und Detailansicht mit Kinoposter" width="100%">
+</p>
+
 ## Funktionen
 
 - Aktuelle Filmliste von MediathekView (alle drei Stunden neu)
