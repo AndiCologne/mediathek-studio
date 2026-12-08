@@ -53,9 +53,10 @@ jobs:
         shell: pwsh
         timeout-minutes: 15
         run: |
-          $p = Start-Process -FilePath ausgabe/app/MediathekStudio.exe -ArgumentList "--selbsttest", "$pwd\selbsttest.txt" -Wait -PassThru
-          Get-Content selbsttest.txt
-          if ($p.ExitCode -ne 0) { Write-Host "::error::Selbsttest fehlgeschlagen"; exit 1 }
+          $p = Start-Process -FilePath ausgabe/app/MediathekStudio.exe -ArgumentList "--selbsttest", "$pwd\selbsttest.txt" -PassThru
+          if (-not $p.WaitForExit(12 * 60 * 1000)) { $p.Kill($true); Write-Host "::error::Selbsttest hängt" }
+          if (Test-Path selbsttest.txt) { Get-Content selbsttest.txt }
+          if ($p.ExitCode -ne 0) { Write-Host "::error::Selbsttest fehlgeschlagen (Code $($p.ExitCode))"; exit 1 }
 
       - name: Installer bauen
         shell: pwsh
