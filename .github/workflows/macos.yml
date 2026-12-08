@@ -1,10 +1,8 @@
 name: macOS-App
 
 on:
-  push:
-    branches: [main]
-    paths: ["Sources/**", "Package.swift", "app_bauen.sh", "schluessel_erzeugen.sh", ".github/workflows/macos.yml"]
-    tags: ["v*"]
+  # Nur von Hand starten: Mac-Rechner bei GitHub sind knapp.
+  # Normalerweise wird das PKG mit ./pkg_bauen.sh auf dem eigenen Mac gebaut.
   workflow_dispatch:
 
 permissions:
@@ -97,7 +95,7 @@ jobs:
           retention-days: 14
 
       - name: Veröffentlichen
-        if: github.ref_type == 'tag'
+        if: false
         uses: softprops/action-gh-release@v2
         with:
           files: ausgabe/MediathekStudio-*.pkg
