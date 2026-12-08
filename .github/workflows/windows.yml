@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths: ["windows/**", ".github/workflows/windows.yml"]
-    tags: ["windows-v*"]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
         shell: pwsh
         run: |
           $v = "0.3.0"
-          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".Replace("windows-v", "") }
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart("v") }
           "VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
       - name: App bauen
@@ -79,12 +79,12 @@ jobs:
         with:
           files: ausgabe/MediathekStudio-Setup-*.exe
           prerelease: true
-          name: Mediathek Studio für Windows ${{ env.VERSION }} (Beta)
+          name: Mediathek Studio ${{ env.VERSION }} (Beta)
           body: |
-            **Installation:** `MediathekStudio-Setup-${{ env.VERSION }}.exe` herunterladen und doppelklicken.
-            Es werden keine Administratorrechte gebraucht. ffmpeg ist schon dabei.
+            **macOS 15 oder neuer, Apple Silicon (M1–M5):** `MediathekStudio-${{ env.VERSION }}.pkg` herunterladen und öffnen.
+            Anleitung: https://github.com/AndiCologne/mediathek-studio/wiki/macOS-Installation
 
-            Windows zeigt beim ersten Mal eventuell „Der Computer wurde durch Windows geschützt“.
-            Dann auf **Weitere Informationen** und **Trotzdem ausführen** klicken.
+            **Windows 10/11:** `MediathekStudio-Setup-${{ env.VERSION }}.exe` herunterladen und doppelklicken.
+            Anleitung: https://github.com/AndiCologne/mediathek-studio/wiki/Windows-Installation
 
-            Ausführliche Anleitung: https://github.com/AndiCologne/mediathek-studio/wiki/Windows-Installation
+            Beide Versionen bringen ffmpeg schon mit.

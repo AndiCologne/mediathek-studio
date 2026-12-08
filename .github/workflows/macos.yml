@@ -1,0 +1,113 @@
+name: macOS-App
+
+on:
+  push:
+    branches: [main]
+    paths: ["Sources/**", "Package.swift", "app_bauen.sh", "schluessel_erzeugen.sh", ".github/workflows/macos.yml"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FFMPEG_VERSION: "7.1.1"
+
+jobs:
+  bauen:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version bestimmen
+        run: |
+          v="0.3.0"
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          xcodebuild -version | head -1; swift --version | head -1
+
+      # ffmpeg ohne fremde Bibliotheken bauen: nutzt nur macOS-Bordmittel
+      # (VideoToolbox für HEVC, SecureTransport für https). Wird zwischengespeichert.
+      - name: ffmpeg aus dem Zwischenspeicher
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ffmpeg-bin
+          key: ffmpeg-${{ env.FFMPEG_VERSION }}-arm64-macos15-v1
+
+      - name: ffmpeg bauen
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSL "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz" -o ffmpeg.tar.xz
+          tar xf ffmpeg.tar.xz
+          cd "ffmpeg-${FFMPEG_VERSION}"
+          ./configure --prefix="$PWD/out" --enable-static --disable-shared \
+            --disable-doc --disable-debug --disable-ffplay \
+            --disable-sdl2 --disable-xlib --disable-libxcb --disable-lzma --disable-bzlib --disable-iconv \
+            --disable-libdrm --disable-vulkan \
+            --enable-videotoolbox --enable-audiotoolbox --enable-securetransport \
+            --extra-cflags="-mmacosx-version-min=15.0" --extra-ldflags="-mmacosx-version-min=15.0"
+          make -j"$(sysctl -n hw.ncpu)"
+          mkdir -p ../ffmpeg-bin
+          cp ffmpeg ffprobe ../ffmpeg-bin/
+          cp LICENSE.md COPYING.LGPLv2.1 ../ffmpeg-bin/ 2>/dev/null || true
+
+      - name: ffmpeg prüfen
+        run: |
+          ./ffmpeg-bin/ffmpeg -hide_banner -version | head -1
+          ./ffmpeg-bin/ffmpeg -hide_banner -protocols 2>/dev/null | grep -qx "  https" && echo "https: ja"
+          ./ffmpeg-bin/ffmpeg -hide_banner -encoders 2>/dev/null | grep -E "hevc_videotoolbox|h264_videotoolbox| aac "
+          echo "Bibliotheken:"; otool -L ffmpeg-bin/ffmpeg | grep -v "/System/Library\|/usr/lib" || true
+
+      - name: App bauen
+        env:
+          TMDB_SCHLUESSEL: ${{ secrets.TMDB_SCHLUESSEL }}
+          FFMPEG_ORDNER: ${{ github.workspace }}/ffmpeg-bin
+        run: |
+          if [[ -z "$TMDB_SCHLUESSEL" ]]; then echo "::warning::Kein TMDB_SCHLUESSEL – keine Kinoposter."; fi
+          chmod +x app_bauen.sh schluessel_erzeugen.sh
+          ./app_bauen.sh
+          ls -la "build/Mediathek Studio.app/Contents/MacOS"
+
+      - name: Kurztest
+        run: |
+          # Eingebaute Programme starten und die Umwandlung mit dem Apple-Encoder prüfen
+          M="build/Mediathek Studio.app/Contents/MacOS"
+          "$M/ffmpeg" -hide_banner -f lavfi -i testsrc=duration=2:size=1280x720:rate=25 \
+            -c:v hevc_videotoolbox -q:v 60 -tag:v hvc1 -t 2 -y /tmp/test.mp4 || echo "::warning::hevc_videotoolbox auf dem Build-Rechner nicht verfügbar"
+          "$M/ffprobe" -v error -show_entries format=format_name -of csv=p=0 \
+            "https://liste.mediathekview.de/Filmliste-akt.xz" >/dev/null 2>&1 || true
+          strings "$M/MediathekStudio" | grep -c "api.themoviedb.org" || true
+
+      - name: Installer-Paket bauen
+        run: |
+          mkdir -p ausgabe/root/Applications
+          cp -R "build/Mediathek Studio.app" ausgabe/root/Applications/
+          pkgbuild --analyze --root ausgabe/root ausgabe/komponenten.plist
+          plutil -replace 0.BundleIsRelocatable -bool NO ausgabe/komponenten.plist
+          pkgbuild --root ausgabe/root --component-plist ausgabe/komponenten.plist \
+            --identifier io.github.andicologne.mediathekstudio --version "$VERSION" \
+            --install-location / "ausgabe/MediathekStudio-$VERSION.pkg"
+          ls -la ausgabe/*.pkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MediathekStudio-macOS
+          path: ausgabe/MediathekStudio-*.pkg
+          retention-days: 14
+
+      - name: Veröffentlichen
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ausgabe/MediathekStudio-*.pkg
+          prerelease: true
+          name: Mediathek Studio ${{ env.VERSION }} (Beta)
+          body: |
+            **macOS 15 oder neuer, Apple Silicon (M1–M5):** `MediathekStudio-${{ env.VERSION }}.pkg` herunterladen und öffnen.
+            Anleitung: https://github.com/AndiCologne/mediathek-studio/wiki/macOS-Installation
+
+            **Windows 10/11:** `MediathekStudio-Setup-${{ env.VERSION }}.exe` herunterladen und doppelklicken.
+            Anleitung: https://github.com/AndiCologne/mediathek-studio/wiki/Windows-Installation
+
+            Beide Versionen bringen ffmpeg schon mit.

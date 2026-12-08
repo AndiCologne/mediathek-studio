@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 BUILD="$HOME/Library/Caches/MediathekStudio-Build"
 APP="build/Mediathek Studio.app"
-VERSION="0.3.0"
+VERSION="${VERSION:-0.3.0}"
 
 ./schluessel_erzeugen.sh
 swift build --scratch-path "$BUILD" -c release
@@ -18,6 +18,13 @@ ICONSET="$BUILD/AppIcon.iconset"
 rm -rf "$ICONSET"
 "$BUILD/release/MediathekStudio" --icon-export "$ICONSET"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+
+# Optional: eigenes ffmpeg/ffprobe mitliefern (FFMPEG_ORDNER=...), sonst nutzt die App Homebrew
+if [[ -n "$FFMPEG_ORDNER" ]]; then
+  cp "$FFMPEG_ORDNER/ffmpeg" "$FFMPEG_ORDNER/ffprobe" "$APP/Contents/MacOS/"
+  mkdir -p "$APP/Contents/Resources/ffmpeg"
+  cp "$FFMPEG_ORDNER"/LICENSE* "$APP/Contents/Resources/ffmpeg/" 2>/dev/null || true
+fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -43,4 +50,4 @@ PLIST
 # Ohne Entwickler-Account: lokal signieren, damit macOS die App startet
 codesign --force --deep --sign - "$APP"
 echo "Fertig: $(pwd)/$APP"
-open -R "$APP"
+[[ -z "$CI" ]] && open -R "$APP" || true
