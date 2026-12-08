@@ -37,7 +37,12 @@ auf einer SSD, einer internen Platte oder einem NAS ablegen.
 - macOS 15 oder neuer, Apple Silicon empfohlen
 - Zum Selbstbauen: Xcode 16 oder neuer
 
-## Starten
+## Selbst bauen
+
+Eine ausführliche Schritt-für-Schritt-Anleitung, auch ohne Programmierkenntnisse,
+steht im Wiki: **[Mediathek Studio selbst bauen](https://github.com/AndiCologne/mediathek-studio/wiki/Selbst-kompilieren)**
+
+Kurzfassung für Eilige:
 
 ```bash
 ./run.sh          # bauen und direkt starten
