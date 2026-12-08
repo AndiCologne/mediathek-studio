@@ -4,6 +4,6 @@
 set -e
 cd "$(dirname "$0")"
 BUILD="$HOME/Library/Caches/MediathekStudio-Build"
-./schluessel_erzeugen.sh
+zsh ./schluessel_erzeugen.sh
 swift build --scratch-path "$BUILD" -c release
 "$BUILD/release/MediathekStudio"

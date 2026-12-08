@@ -6,7 +6,7 @@ BUILD="$HOME/Library/Caches/MediathekStudio-Build"
 APP="build/Mediathek Studio.app"
 VERSION="${VERSION:-0.3.0}"
 
-./schluessel_erzeugen.sh
+zsh ./schluessel_erzeugen.sh
 swift build --scratch-path "$BUILD" -c release
 
 rm -rf "$APP"

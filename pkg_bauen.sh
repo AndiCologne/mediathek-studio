@@ -53,7 +53,7 @@ echo "✓ ffmpeg bereit"
 
 # 2. App bauen (mit ffmpeg und Poster-Schlüssel)
 echo "▶ App wird gebaut …"
-CI=1 VERSION="$VERSION" FFMPEG_ORDNER="$FFMPEG_ORDNER" ./app_bauen.sh > /dev/null
+CI=1 VERSION="$VERSION" FFMPEG_ORDNER="$FFMPEG_ORDNER" zsh ./app_bauen.sh > /dev/null
 echo "✓ App gebaut"
 
 # 3. Installer-Paket
