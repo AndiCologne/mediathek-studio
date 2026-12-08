@@ -65,6 +65,8 @@ public sealed class Einstellungen
     public string OmdbSchluessel { get; set; } = "";
     public bool EinrichtungFertig { get; set; }
     public List<GespeicherterFilter> Filter { get; set; } = [];
+    /// <summary>Vom Nutzer ausgeblendete Sender</summary>
+    public HashSet<string> AusgeblendeteSender { get; set; } = [];
 
     private static readonly string Datei = Path.Combine(Pfade.Daten, "einstellungen.json");
     private static readonly JsonSerializerOptions Optionen = new() { WriteIndented = true };

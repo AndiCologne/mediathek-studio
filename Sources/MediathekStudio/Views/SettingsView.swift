@@ -20,6 +20,7 @@ struct SettingsView: View {
             allgemein.tabItem { Label("Allgemein", systemImage: "gearshape") }
             export.tabItem { Label("Export", systemImage: "film.stack") }
             bewertungen.tabItem { Label("Bewertungen & Poster", systemImage: "star") }
+            senderTab.tabItem { Label("Sender", systemImage: "antenna.radiowaves.left.and.right") }
         }
         .frame(width: 580, height: 520)
     }
@@ -78,6 +79,36 @@ struct SettingsView: View {
     }
 
     // MARK: Bewertungen
+
+    // MARK: Sender
+
+    @Environment(SenderStore.self) private var senderStore
+
+    private var senderTab: some View {
+        Form {
+            Section {
+                Text("Ausgeblendete Sender stehen in der Seitenleiste unten unter „Ausgeblendet“ und erscheinen nicht in Spielfilme, Serien und Alle Sendungen. Tipp: Ein Rechtsklick auf einen Sender in der Seitenleiste geht auch.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                Button("Alle einblenden") { senderStore.alleEinblenden() }
+                    .disabled(senderStore.ausgeblendet.isEmpty)
+            }
+            ForEach(SenderGruppe.allCases) { gruppe in
+                let liste = filmliste.senderListe.filter { SenderGruppe.gruppe(fuer: $0) == gruppe }
+                if !liste.isEmpty {
+                    Section(gruppe.rawValue) {
+                        ForEach(liste, id: \.self) { name in
+                            Toggle(name, isOn: Binding(
+                                get: { !senderStore.istAusgeblendet(name) },
+                                set: { senderStore.setzen(name, sichtbar: $0) }
+                            ))
+                        }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
 
     private var bewertungen: some View {
         Form {

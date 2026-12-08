@@ -228,6 +228,14 @@ public partial class MainWindow : Window
             await _m.ImdbVorbereitenAsync(fenster.ImdbNeuLaden);
     }
 
+    // MARK: Seitenleiste
+
+    private void SenderUmschalten(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: SeitenEintrag { Bereich: { Art: BereichArt.Sender, Sender: { } name } } eintrag })
+            _m.SenderUmschalten(name, sichtbar: eintrag.IstAusgeblendet);
+    }
+
     // MARK: Downloads
 
     private void ErledigteEntfernen(object? sender, RoutedEventArgs e) => _m.Downloads.ErledigteEntfernen();

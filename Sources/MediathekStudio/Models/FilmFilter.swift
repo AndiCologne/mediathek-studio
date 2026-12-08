@@ -170,6 +170,8 @@ struct FilmAuswahl: Sendable {
     var bereich: Bereich
     var suchtext: String
     var filter: FilmFilter
+    /// Vom Nutzer ausgeblendete Sender (nur sichtbar, wenn man den Sender direkt öffnet)
+    var ausgeblendet: Set<String> = []
 
     static let spielfilmMinuten = 70...240
 
@@ -221,6 +223,9 @@ struct FilmAuswahl: Sendable {
                 guard passtArt(filter.art, minuten: minuten, treffer: treffer) else { continue }
             }
 
+            if !ausgeblendet.isEmpty && ausgeblendet.contains(f.sender) {
+                if case .sender = bereich {} else { continue }
+            }
             if !filter.sender.isEmpty && !filter.sender.contains(f.sender) { continue }
             if minuten < filter.mindestMinuten { continue }
             if filter.hoechstMinuten > 0 && minuten > filter.hoechstMinuten { continue }

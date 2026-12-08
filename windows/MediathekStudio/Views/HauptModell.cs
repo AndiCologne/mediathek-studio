@@ -31,6 +31,10 @@ public sealed class SeitenEintrag
     public bool IstUeberschrift => Bereich is null;
     public bool Waehlbar => Bereich is not null;
     public string Zaehler { get; set; } = "";
+    public bool IstAusgeblendet { get; init; }
+    public bool IstSender => Bereich?.Art == BereichArt.Sender;
+    public double Deckkraft => IstAusgeblendet ? 0.55 : 1;
+    public string MenueText => IstAusgeblendet ? "Einblenden" : "Ausblenden";
 }
 
 public sealed class HauptModell : Beobachtbar
@@ -101,7 +105,6 @@ public sealed class HauptModell : Beobachtbar
         Seitenleiste.Add(new SeitenEintrag { Titel = "Bibliothek" });
         Seitenleiste.Add(new SeitenEintrag { Titel = "Spielfilme", Symbol = "", Bereich = new(BereichArt.Spielfilme) });
         Seitenleiste.Add(new SeitenEintrag { Titel = "Serien", Symbol = "", Bereich = new(BereichArt.Serien) });
-        Seitenleiste.Add(new SeitenEintrag { Titel = "Neu", Symbol = "", Bereich = new(BereichArt.Neu) });
         Seitenleiste.Add(new SeitenEintrag { Titel = "Alle Sendungen", Symbol = "", Bereich = new(BereichArt.Alle) });
         Seitenleiste.Add(new SeitenEintrag { Titel = "Downloads", Symbol = "", Bereich = new(BereichArt.Downloads),
             Zaehler = Downloads.AnzahlOffen > 0 ? Downloads.AnzahlOffen.ToString() : "" });
@@ -111,13 +114,21 @@ public sealed class HauptModell : Beobachtbar
             foreach (var f in Einstellungen.Filter)
                 Seitenleiste.Add(new SeitenEintrag { Titel = f.Name, Symbol = "", Bereich = new(BereichArt.Gespeichert, FilterId: f.Id) });
         }
+        var versteckt = Einstellungen.AusgeblendeteSender;
         foreach (var gruppe in Enum.GetValues<SenderGruppe>())
         {
-            var sender = SenderListe.Where(s => SenderGruppen.Gruppe(s) == gruppe).ToList();
+            var sender = SenderListe.Where(s => SenderGruppen.Gruppe(s) == gruppe && !versteckt.Contains(s)).ToList();
             if (sender.Count == 0) continue;
             Seitenleiste.Add(new SeitenEintrag { Titel = SenderGruppen.Name(gruppe) });
             foreach (var s in sender)
                 Seitenleiste.Add(new SeitenEintrag { Titel = s, Symbol = "", Bereich = new(BereichArt.Sender, s) });
+        }
+        var ausgeblendet = SenderListe.Where(versteckt.Contains).ToList();
+        if (ausgeblendet.Count > 0)
+        {
+            Seitenleiste.Add(new SeitenEintrag { Titel = $"Ausgeblendet ({ausgeblendet.Count})" });
+            foreach (var s in ausgeblendet)
+                Seitenleiste.Add(new SeitenEintrag { Titel = s, Symbol = "\uED1A", Bereich = new(BereichArt.Sender, s), IstAusgeblendet = true });
         }
         _auswahlSeite = Seitenleiste.FirstOrDefault(e => e.Bereich == gewaehlt) ?? Seitenleiste[1];
         Melden(nameof(AuswahlSeite));
@@ -196,9 +207,10 @@ public sealed class HauptModell : Beobachtbar
             Rechnet = true;
             var filme = _filme; var treffer = _treffer; var bereich = Bereich; var such = Suchtext;
             var filter = _filter; var spalte = _sortSpalte; var ab = _absteigend;
+            var versteckt = new HashSet<string>(Einstellungen.AusgeblendeteSender);
             var (liste, gesamt) = await Task.Run(() =>
             {
-                var e = FilmAuswahl.Anwenden(filme, treffer, bereich, such, filter, cts.Token);
+                var e = FilmAuswahl.Anwenden(filme, treffer, bereich, such, filter, cts.Token, versteckt);
                 IEnumerable<FilmZeile> s = spalte switch
                 {
                     "Titel" => ab ? e.OrderByDescending(z => z.SortTitel, StringComparer.CurrentCulture) : e.OrderBy(z => z.SortTitel, StringComparer.CurrentCulture),
@@ -408,10 +420,21 @@ public sealed class HauptModell : Beobachtbar
 
     public void DownloadHinweisAktualisieren() => Melden(nameof(DownloadHinweis));
 
+    /// <summary>Sender aus- oder einblenden.</summary>
+    public void SenderUmschalten(string sender, bool sichtbar)
+    {
+        if (sichtbar) Einstellungen.AusgeblendeteSender.Remove(sender);
+        else Einstellungen.AusgeblendeteSender.Add(sender);
+        Einstellungen.Speichern();
+        SeitenleisteAufbauen();
+        NeuBerechnen();
+    }
+
     /// <summary>Nach dem Schließen der Einstellungen: Anzeige auffrischen.</summary>
     public void Melden_Einstellungen()
     {
         Melden(nameof(Einstellungen));
+        SeitenleisteAufbauen();
         if (!Einstellungen.ImdbAktiv)
         {
             _treffer = new();

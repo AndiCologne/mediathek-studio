@@ -399,6 +399,28 @@ public sealed class EinstellungenFenster : Window
         inhalt.Children.Add(neu);
         inhalt.Children.Add(Bau.Text("Nutzt die freien IMDb-Daten (nur für nicht-kommerzielle Zwecke). Sie werden einmal pro Woche erneuert.", 12, deckkraft: 0.6));
 
+        // Sender
+        inhalt.Children.Add(Bau.Ueberschrift("Sender in der Seitenleiste"));
+        inhalt.Children.Add(Bau.Text("Ausgeblendete Sender stehen links unten unter „Ausgeblendet“ und erscheinen nicht in Spielfilme, Serien und Alle Sendungen. Tipp: Rechtsklick auf einen Sender in der Seitenleiste geht auch.", 12, deckkraft: 0.6));
+        foreach (var gruppe in Enum.GetValues<SenderGruppe>())
+        {
+            var liste = m.SenderListe.Where(s => SenderGruppen.Gruppe(s) == gruppe).ToList();
+            if (liste.Count == 0) continue;
+            inhalt.Children.Add(Bau.Text(SenderGruppen.Name(gruppe), 12, FontWeight.SemiBold, 0.6));
+            var wrap = new WrapPanel { Margin = new Thickness(0, 2, 0, 6) };
+            foreach (var s in liste)
+            {
+                var name = s;
+                var haken = new CheckBox { Content = s, IsChecked = !e.AusgeblendeteSender.Contains(s), MinWidth = 140 };
+                haken.IsCheckedChanged += (_, _) =>
+                {
+                    if (haken.IsChecked == true) e.AusgeblendeteSender.Remove(name); else e.AusgeblendeteSender.Add(name);
+                };
+                wrap.Children.Add(haken);
+            }
+            inhalt.Children.Add(wrap);
+        }
+
         // Optionale Schlüssel
         inhalt.Children.Add(Bau.Ueberschrift("Kinoposter und weitere Bewertungen (optional)"));
         inhalt.Children.Add(Bau.Text(Einstellungen.EingebauterTmdbSchluessel.Length > 0

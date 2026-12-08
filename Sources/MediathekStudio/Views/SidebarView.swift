@@ -5,17 +5,18 @@ struct SidebarView: View {
     @Environment(ImdbService.self) private var imdb
     @Environment(FilterStore.self) private var filterStore
     @Environment(DownloadManager.self) private var downloads
+    @Environment(SenderStore.self) private var senderStore
     @Binding var bereich: Bereich
 
     @State private var umbenennen: GespeicherterFilter?
     @State private var neuerName = ""
+    @State private var ausgeblendetOffen = false
 
     var body: some View {
         List(selection: auswahl) {
             Section("Bibliothek") {
                 Label("Spielfilme", systemImage: "film").tag(Bereich.spielfilme)
                 Label("Serien", systemImage: "rectangle.stack").tag(Bereich.serien)
-                Label("Neu", systemImage: "sparkles").tag(Bereich.neu)
                 Label("Alle Sendungen", systemImage: "tv").tag(Bereich.alle)
             }
 
@@ -42,13 +43,32 @@ struct SidebarView: View {
             }
 
             ForEach(SenderGruppe.allCases) { gruppe in
-                let sender = filmliste.senderListe.filter { SenderGruppe.gruppe(fuer: $0) == gruppe }
+                let sender = filmliste.senderListe.filter {
+                    SenderGruppe.gruppe(fuer: $0) == gruppe && !senderStore.istAusgeblendet($0)
+                }
                 if !sender.isEmpty {
                     Section(gruppe.rawValue) {
                         ForEach(sender, id: \.self) { name in
                             Label(name, systemImage: "antenna.radiowaves.left.and.right")
                                 .tag(Bereich.sender(name))
+                                .contextMenu {
+                                    Button("Ausblenden") { senderStore.setzen(name, sichtbar: false) }
+                                }
                         }
+                    }
+                }
+            }
+
+            let versteckt = filmliste.senderListe.filter { senderStore.istAusgeblendet($0) }
+            if !versteckt.isEmpty {
+                Section("Ausgeblendet (\(versteckt.count))", isExpanded: $ausgeblendetOffen) {
+                    ForEach(versteckt, id: \.self) { name in
+                        Label(name, systemImage: "eye.slash")
+                            .foregroundStyle(.secondary)
+                            .tag(Bereich.sender(name))
+                            .contextMenu {
+                                Button("Einblenden") { senderStore.setzen(name, sichtbar: true) }
+                            }
                     }
                 }
             }

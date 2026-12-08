@@ -5,6 +5,7 @@ struct ContentView: View {
     @Environment(ImdbService.self) private var imdb
     @Environment(FilterStore.self) private var filterStore
     @Environment(DownloadManager.self) private var downloads
+    @Environment(SenderStore.self) private var senderStore
     @AppStorage("einrichtungFertig") private var einrichtungFertig = false
 
     @State private var bereich: Bereich = .spielfilme
@@ -92,7 +93,7 @@ struct ContentView: View {
         }
         .task(id: Neuberechnung(bereich: bereich, suchtext: suchtext, filter: filter,
                                 filme: filmliste.filme.count, imdb: imdb.treffer.count,
-                                sortierung: sortierung)) {
+                                sortierung: sortierung, ausgeblendet: senderStore.ausgeblendet)) {
             await neuBerechnen()
         }
         .task(id: Zuordnung(filme: filmliste.filme.count, index: imdb.stand)) {
@@ -277,7 +278,8 @@ struct ContentView: View {
         try? await Task.sleep(for: .milliseconds(120))
         guard !Task.isCancelled else { return }
         rechnet = true
-        let regel = FilmAuswahl(bereich: bereich, suchtext: suchtext, filter: filter)
+        let regel = FilmAuswahl(bereich: bereich, suchtext: suchtext, filter: filter,
+                                ausgeblendet: senderStore.ausgeblendet)
         let ergebnis = await FilmAuswahl.berechnen(regel, filme: filmliste.filme, imdb: imdb.treffer,
                                                    sortierung: sortierung, grenze: maxZeilen)
         guard !Task.isCancelled, let ergebnis else { return }
@@ -295,6 +297,7 @@ private struct Neuberechnung: Equatable {
     let filme: Int
     let imdb: Int
     let sortierung: [KeyPathComparator<FilmZeile>]
+    let ausgeblendet: Set<String>
 }
 
 /// Auslöser für die IMDb-Zuordnung.

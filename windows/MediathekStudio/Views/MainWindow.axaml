@@ -40,7 +40,12 @@
               <Panel>
                 <TextBlock Text="{Binding Titel}" IsVisible="{Binding IstUeberschrift}"
                            FontSize="12" FontWeight="SemiBold" Opacity="0.55" Margin="0,8,0,0" />
-                <Grid ColumnDefinitions="26,*,Auto" IsVisible="{Binding Waehlbar}">
+                <Grid ColumnDefinitions="26,*,Auto" IsVisible="{Binding Waehlbar}" Opacity="{Binding Deckkraft}" Background="Transparent">
+                  <Grid.ContextMenu>
+                    <ContextMenu IsVisible="{Binding IstSender}">
+                      <MenuItem Header="{Binding MenueText}" Click="SenderUmschalten" />
+                    </ContextMenu>
+                  </Grid.ContextMenu>
                   <TextBlock Classes="symbol" Text="{Binding Symbol}" VerticalAlignment="Center" FontSize="14" />
                   <TextBlock Grid.Column="1" Text="{Binding Titel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="2" Text="{Binding Zaehler}" Classes="klein" VerticalAlignment="Center" />

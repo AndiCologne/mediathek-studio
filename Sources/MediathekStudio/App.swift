@@ -7,6 +7,7 @@ struct MediathekStudioApp: App {
     @State private var imdb = ImdbService()
     @State private var filterStore = FilterStore()
     @State private var downloads = DownloadManager()
+    @State private var senderStore = SenderStore()
 
     init() {
         // Wird von app_bauen.sh genutzt: Symbol als .iconset ausgeben und beenden.
@@ -37,6 +38,7 @@ struct MediathekStudioApp: App {
                 .environment(imdb)
                 .environment(filterStore)
                 .environment(downloads)
+                .environment(senderStore)
                 .frame(minWidth: 1000, minHeight: 600)
                 .task {
                     async let liste: Void = filmliste.laden()
@@ -57,6 +59,7 @@ struct MediathekStudioApp: App {
             SettingsView()
                 .environment(filmliste)
                 .environment(imdb)
+                .environment(senderStore)
         }
     }
 }

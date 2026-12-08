@@ -132,7 +132,8 @@ public static class FilmAuswahl
     };
 
     public static List<FilmZeile> Anwenden(IReadOnlyList<Film> filme, IReadOnlyDictionary<int, ImdbTitel> imdb,
-        Bereich bereich, string suchtext, FilmFilter filter, CancellationToken abbruch)
+        Bereich bereich, string suchtext, FilmFilter filter, CancellationToken abbruch,
+        IReadOnlySet<string>? ausgeblendet = null)
     {
         var begriffe = suchtext.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         DateTime? grenze = filter.Zeitraum == Zeitraum.Alle ? null : DateTime.Now.AddDays(-(int)filter.Zeitraum);
@@ -166,6 +167,8 @@ public static class FilmAuswahl
                     break;
             }
 
+            // Ausgeblendete Sender nur zeigen, wenn man den Sender direkt öffnet
+            if (ausgeblendet is { Count: > 0 } && bereich.Art != BereichArt.Sender && ausgeblendet.Contains(f.Sender)) continue;
             if (filter.Sender.Count > 0 && !filter.Sender.Contains(f.Sender)) continue;
             if (minuten < filter.MindestMinuten) continue;
             if (filter.HoechstMinuten > 0 && minuten > filter.HoechstMinuten) continue;
