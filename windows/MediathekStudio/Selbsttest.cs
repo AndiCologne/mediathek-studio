@@ -34,7 +34,7 @@ internal static class Selbsttest
 
             // 2. Filmliste
             var sw = Stopwatch.StartNew();
-            var filme = Filmliste.LadenAsync(true, new Progress<string>(_ => { })).GetAwaiter().GetResult();
+            var filme = Task.Run(() => Filmliste.LadenAsync(true, new Progress<string>(_ => { }))).GetAwaiter().GetResult();
             L($"       Filmliste: {filme.Count:N0} Einträge in {sw.Elapsed.TotalSeconds:0} s");
             Pruefe(filme.Count > 100_000, "Filmliste gelesen");
             var sender = filme.Select(f => f.Sender).Distinct().OrderBy(s => s).ToList();
@@ -48,7 +48,28 @@ internal static class Selbsttest
             Pruefe(auswahl.Count > 500, "Spielfilm-Auswahl");
             foreach (var z in auswahl.Take(5)) L($"         {z.AnzeigeTitel} | {z.Sender} | {z.DauerText}");
 
-            // 3. Hauptfenster (unsichtbar)
+            // 3. ffmpeg (vor den Fenstern, die den Hauptthread übernehmen): Spurwahl und 8 Sekunden Umwandlung
+            var probe = auswahl.Select(z => z.Film).FirstOrDefault(f => f.UrlHD != null && f.Geo.Length == 0) ?? auswahl[0].Film;
+            L($"       Testfilm: {probe.Titel} ({probe.Sender}) {probe.BesteUrl}");
+            Pruefe(FFmpeg.Pfad("ffmpeg") != null, "ffmpeg mitgeliefert");
+            var encoder = Task.Run(() => FFmpeg.EncoderAsync("hevc")).GetAwaiter().GetResult();
+            L($"       Encoder: {encoder} ({FFmpeg.EncoderName(encoder)})");
+            try
+            {
+                var spuren = Task.Run(() => FFmpeg.SpurenWaehlenAsync(probe.BesteUrl, default)).GetAwaiter().GetResult();
+                L($"       Spuren: Video {spuren.Video}, Ton {spuren.Audio}");
+                var ziel = Path.Combine(Path.GetTempPath(), "mediathek-test.mp4");
+                Task.Run(() => FFmpeg.UmwandelnAsync(probe.BesteUrl, ziel, spuren, ExportPreset.Hevc1080, probe.Dauer, _ => { }, default, maxSekunden: 8))
+                    .GetAwaiter().GetResult();
+                var groesse = new FileInfo(ziel).Length;
+                Pruefe(groesse > 50_000, $"Umwandlung ({groesse / 1024:N0} KB für 8 s)");
+            }
+            catch (Exception ex)
+            {
+                // Netzwerk oder Geo-Sperre auf dem Build-Rechner – kein harter Fehler
+                L("WARNUNG Umwandlung: " + ex.Message);
+            }
+            // 4. Hauptfenster (unsichtbar)
             try
             {
                 AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
@@ -66,27 +87,6 @@ internal static class Selbsttest
                 Pruefe(false, "Fenster: " + ex);
             }
 
-            // 4. ffmpeg: Spurwahl und 8 Sekunden Umwandlung
-            var probe = auswahl.Select(z => z.Film).FirstOrDefault(f => f.UrlHD != null && f.Geo.Length == 0) ?? auswahl[0].Film;
-            L($"       Testfilm: {probe.Titel} ({probe.Sender}) {probe.BesteUrl}");
-            Pruefe(FFmpeg.Pfad("ffmpeg") != null, "ffmpeg mitgeliefert");
-            var encoder = FFmpeg.EncoderAsync("hevc").GetAwaiter().GetResult();
-            L($"       Encoder: {encoder} ({FFmpeg.EncoderName(encoder)})");
-            try
-            {
-                var spuren = FFmpeg.SpurenWaehlenAsync(probe.BesteUrl, default).GetAwaiter().GetResult();
-                L($"       Spuren: Video {spuren.Video}, Ton {spuren.Audio}");
-                var ziel = Path.Combine(Path.GetTempPath(), "mediathek-test.mp4");
-                FFmpeg.UmwandelnAsync(probe.BesteUrl, ziel, spuren, ExportPreset.Hevc1080, probe.Dauer, _ => { }, default, maxSekunden: 8)
-                    .GetAwaiter().GetResult();
-                var groesse = new FileInfo(ziel).Length;
-                Pruefe(groesse > 50_000, $"Umwandlung ({groesse / 1024:N0} KB für 8 s)");
-            }
-            catch (Exception ex)
-            {
-                // Netzwerk oder Geo-Sperre auf dem Build-Rechner – kein harter Fehler
-                L("WARNUNG Umwandlung: " + ex.Message);
-            }
         }
         catch (Exception ex)
         {
