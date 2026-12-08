@@ -1,0 +1,81 @@
+name: Windows-App
+
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+    tags: ["windows-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bauen:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Version bestimmen
+        shell: pwsh
+        run: |
+          $v = "0.3.0"
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".Replace("windows-v", "") }
+          "VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: App bauen
+        shell: pwsh
+        env:
+          TMDB_SCHLUESSEL: ${{ secrets.TMDB_SCHLUESSEL }}
+        run: |
+          if (-not $env:TMDB_SCHLUESSEL) { Write-Host "::warning::Kein TMDB_SCHLUESSEL hinterlegt – die App zeigt keine Kinoposter." }
+          dotnet publish windows/MediathekStudio/MediathekStudio.csproj -c Release -r win-x64 --self-contained true `
+            "-p:Version=$env:VERSION" "-p:TmdbSchluessel=$env:TMDB_SCHLUESSEL" -o ausgabe/app
+
+      - name: ffmpeg einpacken
+        shell: pwsh
+        run: |
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl-shared.zip"
+          Invoke-WebRequest $url -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-tmp
+          $wurzel = Get-ChildItem ffmpeg-tmp -Directory | Select-Object -First 1
+          New-Item -ItemType Directory -Force ausgabe/app/ffmpeg | Out-Null
+          Copy-Item "$($wurzel.FullName)\bin\*" ausgabe/app/ffmpeg/
+          Copy-Item "$($wurzel.FullName)\LICENSE.txt" ausgabe/app/ffmpeg/LICENSE.txt
+          Copy-Item LICENSE ausgabe/app/LICENSE.txt
+          & ausgabe/app/ffmpeg/ffmpeg.exe -hide_banner -version | Select-Object -First 1
+
+      - name: Installer bauen
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$env:VERSION" "/DQuelle=$pwd\ausgabe\app" "/DAusgabe=$pwd\ausgabe" windows\installer\MediathekStudio.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem ausgabe\*.exe | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MediathekStudio-Setup
+          path: ausgabe/MediathekStudio-Setup-*.exe
+          retention-days: 14
+
+      - name: Veröffentlichen
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ausgabe/MediathekStudio-Setup-*.exe
+          prerelease: true
+          name: Mediathek Studio für Windows ${{ env.VERSION }} (Beta)
+          body: |
+            **Installation:** `MediathekStudio-Setup-${{ env.VERSION }}.exe` herunterladen und doppelklicken.
+            Es werden keine Administratorrechte gebraucht. ffmpeg ist schon dabei.
+
+            Windows zeigt beim ersten Mal eventuell „Der Computer wurde durch Windows geschützt“.
+            Dann auf **Weitere Informationen** und **Trotzdem ausführen** klicken.
+
+            Ausführliche Anleitung: https://github.com/AndiCologne/mediathek-studio/wiki/Windows-Installation

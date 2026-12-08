@@ -8,3 +8,8 @@ build/
 .tmdb-schluessel
 Sources/MediathekStudio/Generiert/
 build_stichprobe.json
+
+# Windows-Build
+windows/**/bin/
+windows/**/obj/
+ausgabe/

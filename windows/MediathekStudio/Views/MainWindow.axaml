@@ -1,0 +1,312 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:MediathekStudio.Views"
+        xmlns:m="using:MediathekStudio.Models"
+        xmlns:s="using:MediathekStudio.Services"
+        x:Class="MediathekStudio.Views.MainWindow"
+        x:DataType="v:HauptModell"
+        Title="Mediathek Studio"
+        Icon="/Assets/icon.ico"
+        Width="1400" Height="860" MinWidth="1000" MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.symbol">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+    </Style>
+    <Style Selector="TextBlock.klein">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Opacity" Value="0.65" />
+    </Style>
+    <Style Selector="ListBox#Seiten ListBoxItem">
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+  </Window.Styles>
+
+  <Grid ColumnDefinitions="230,*,400">
+
+    <!-- Seitenleiste -->
+    <Border Grid.Column="0" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="14,8" Spacing="2">
+          <TextBlock Classes="klein" Text="{Binding ListenStand}" />
+          <TextBlock Classes="klein" Text="{Binding ImdbText}" TextWrapping="Wrap" />
+        </StackPanel>
+        <ListBox Name="Seiten" ItemsSource="{Binding Seitenleiste}" SelectedItem="{Binding AuswahlSeite}"
+                 Background="Transparent" Margin="4,8">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="v:SeitenEintrag">
+              <Panel>
+                <TextBlock Text="{Binding Titel}" IsVisible="{Binding IstUeberschrift}"
+                           FontSize="12" FontWeight="SemiBold" Opacity="0.55" Margin="0,8,0,0" />
+                <Grid ColumnDefinitions="26,*,Auto" IsVisible="{Binding Waehlbar}">
+                  <TextBlock Classes="symbol" Text="{Binding Symbol}" VerticalAlignment="Center" FontSize="14" />
+                  <TextBlock Grid.Column="1" Text="{Binding Titel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Text="{Binding Zaehler}" Classes="klein" VerticalAlignment="Center" />
+                </Grid>
+              </Panel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- Mitte: Liste oder Downloads -->
+    <DockPanel Grid.Column="1">
+      <!-- Kopfzeile -->
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="16,12,12,8">
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{Binding Titel}" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding TrefferText}" Classes="klein" IsVisible="{Binding ZeigeListe}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <TextBox Text="{Binding Suchtext}" Watermark="Titel oder Thema suchen" Width="240"
+                   IsVisible="{Binding ZeigeListe}" VerticalAlignment="Center" />
+          <Button Name="FilterKnopf" Click="FilterOeffnen" ToolTip.Tip="Filter einstellen" IsVisible="{Binding ZeigeListe}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Classes="symbol" Text="&#xE71C;" VerticalAlignment="Center" />
+              <TextBlock Text="Filter" />
+            </StackPanel>
+          </Button>
+          <Button Click="Aktualisieren" ToolTip.Tip="Filmliste neu laden">
+            <TextBlock Classes="symbol" Text="&#xE72C;" />
+          </Button>
+          <Button Click="EinstellungenOeffnen" ToolTip.Tip="Einstellungen">
+            <TextBlock Classes="symbol" Text="&#xE713;" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- Hinweis, solange die Bewertungen geladen werden -->
+      <Border DockPanel.Dock="Top" IsVisible="{Binding ImdbLaedt}" Background="#22F5C518" Padding="16,10">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Classes="symbol" Text="&#xE734;" Foreground="#F5C518" FontSize="20" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <StackPanel Grid.Column="1">
+            <TextBlock Text="Bewertungen und Genres werden vorbereitet" FontWeight="SemiBold" />
+            <TextBlock Classes="klein" Text="{Binding ImdbText, StringFormat='{}{0} Du kannst die Liste schon benutzen.'}" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <ProgressBar Width="160" Value="{Binding ImdbProzent}" IsIndeterminate="{Binding !ImdbHatFortschritt}" />
+            <TextBlock Classes="klein" Text="{Binding ImdbProzent, StringFormat='{}{0:0} %'}" IsVisible="{Binding ImdbHatFortschritt}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Aktive Filter -->
+      <Border DockPanel.Dock="Top" Padding="16,6" BorderThickness="0,0,0,1"
+              BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+        <Border.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="FilterAktiv" />
+            <Binding Path="ZeigeListe" />
+          </MultiBinding>
+        </Border.IsVisible>
+        <Grid ColumnDefinitions="*,Auto">
+          <ItemsControl ItemsSource="{Binding FilterTeile}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:FilterTeil">
+                <Border CornerRadius="10" Padding="10,3,4,3" Margin="0,2,6,2" Background="#334A90E2">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="{Binding Text}" FontSize="12" VerticalAlignment="Center" />
+                    <Button Tag="{Binding Id}" Click="FilterTeilEntfernen" Padding="4,0" Background="Transparent"
+                            ToolTip.Tip="Diesen Filter entfernen">
+                      <TextBlock Text="✕" FontSize="10" />
+                    </Button>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Grid.Column="1" Content="Bearbeiten …" Click="FilterOeffnen" Padding="8,2" FontSize="12" />
+        </Grid>
+      </Border>
+
+      <Panel>
+        <!-- Filmliste -->
+        <DataGrid Name="Tabelle" ItemsSource="{Binding Zeilen}" SelectedItem="{Binding Auswahl}"
+                  IsVisible="{Binding ZeigeListe}" IsReadOnly="True" SelectionMode="Extended"
+                  CanUserSortColumns="True" CanUserResizeColumns="True" GridLinesVisibility="None"
+                  HeadersVisibility="Column" Sorting="TabelleSortieren" DoubleTapped="TabelleDoppelklick">
+          <DataGrid.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Laden" Click="AuswahlLaden" />
+              <MenuItem Header="Auf IMDb öffnen" Click="ImdbOeffnen" />
+              <MenuItem Header="Sendungsseite öffnen" Click="SendungsseiteOeffnen" />
+            </ContextMenu>
+          </DataGrid.ContextMenu>
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Header="Titel" Width="*" SortMemberPath="Titel">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate x:DataType="m:FilmZeile">
+                  <StackPanel Margin="8,4" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding AnzeigeTitel}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding AnzeigeUnterzeile}" Classes="klein" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="IMDb" Binding="{ReflectionBinding WertungText}" Width="70" SortMemberPath="IMDb" />
+            <DataGridTextColumn Header="Sender" Binding="{ReflectionBinding Sender}" Width="100" SortMemberPath="Sender" />
+            <DataGridTextColumn Header="Datum" Binding="{ReflectionBinding DatumText}" Width="100" SortMemberPath="Datum" />
+            <DataGridTextColumn Header="Dauer" Binding="{ReflectionBinding DauerText}" Width="80" SortMemberPath="Dauer" />
+          </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Ladeanzeige und Hinweise -->
+        <Border IsVisible="{Binding ListeLaedt}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Padding="24,16" CornerRadius="10" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
+          <StackPanel Spacing="10">
+            <ProgressBar IsIndeterminate="True" Width="220" />
+            <TextBlock Text="{Binding Status}" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <StackPanel IsVisible="{Binding ListeFehler, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <TextBlock Text="{Binding ListeFehler}" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center" />
+          <Button Content="Erneut versuchen" Click="Aktualisieren" HorizontalAlignment="Center" />
+        </StackPanel>
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <StackPanel.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IstLeer" />
+              <Binding Path="ZeigeListe" />
+            </MultiBinding>
+          </StackPanel.IsVisible>
+          <TextBlock Text="{Binding LeerText}" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center" Opacity="0.7" />
+          <Button Content="Filter anpassen …" Click="FilterOeffnen" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Downloads -->
+        <DockPanel IsVisible="{Binding ZeigeDownloads}" Margin="16,0,12,12">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <TextBlock Text="{Binding Einstellungen.Zielordner, StringFormat='Speicherort: {0}'}" Classes="klein" VerticalAlignment="Center" />
+            <Button Content="Erledigte entfernen" Click="ErledigteEntfernen" Padding="8,2" FontSize="12" />
+          </StackPanel>
+          <Panel>
+            <TextBlock Text="Noch keine Downloads. Wähle einen Film und klicke auf „Laden“ – oder doppelklicke ihn in der Liste."
+                       IsVisible="{Binding KeineDownloads}" Opacity="0.6" TextWrapping="Wrap"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380" TextAlignment="Center" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Downloads.Auftraege}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="s:DownloadAuftrag">
+                    <Border Padding="12,10" Margin="0,0,0,6" CornerRadius="8"
+                            Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <ProgressBar Value="{Binding Fortschritt}" Maximum="1" IsVisible="{Binding Laeuft}" />
+                          <TextBlock Text="{Binding Text}" Classes="klein" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="12,0,0,0">
+                          <Button Content="Abbrechen" Click="DownloadAbbrechen" IsVisible="{Binding Offen}" />
+                          <Button Content="Erneut versuchen" Click="DownloadErneut" IsVisible="{Binding KannErneut}" />
+                          <Button Content="Im Explorer zeigen" Click="DownloadZeigen" IsVisible="{Binding IstFertig}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Panel>
+        </DockPanel>
+      </Panel>
+    </DockPanel>
+
+    <!-- Rechts: Details -->
+    <Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <Panel>
+        <TextBlock Text="Wähle links eine Sendung aus." Opacity="0.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding !HatAuswahl}" />
+        <ScrollViewer IsVisible="{Binding HatAuswahl}">
+          <StackPanel Margin="18" Spacing="14">
+            <!-- Titelbild mit Poster -->
+            <Border CornerRadius="10" ClipToBounds="True" Height="205">
+              <Panel>
+                <Border Name="Verlauf" />
+                <Image Source="{Binding Hintergrund}" Stretch="UniformToFill" />
+                <Border>
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,40%" EndPoint="0%,100%">
+                      <GradientStop Offset="0" Color="#00000000" />
+                      <GradientStop Offset="1" Color="#99000000" />
+                    </LinearGradientBrush>
+                  </Border.Background>
+                </Border>
+                <Border Width="112" Height="168" CornerRadius="6" ClipToBounds="True" Margin="12"
+                        HorizontalAlignment="Left" VerticalAlignment="Bottom" BorderThickness="1" BorderBrush="#44FFFFFF">
+                  <Panel>
+                    <Border Name="PosterVerlauf" IsVisible="{Binding KeinPoster}">
+                      <TextBlock Text="{Binding Auswahl.AnzeigeTitel}" Foreground="White" FontWeight="Bold" FontSize="15"
+                                 TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="8" FontFamily="Georgia, serif" />
+                    </Border>
+                    <Image Source="{Binding Poster}" Stretch="UniformToFill" IsVisible="{Binding HatPoster}" />
+                  </Panel>
+                </Border>
+              </Panel>
+            </Border>
+
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding Auswahl.AnzeigeTitel}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Auswahl.Film.Thema}" Opacity="0.65" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Bewertungen -->
+            <StackPanel Spacing="6" IsVisible="{Binding Auswahl.Imdb, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <WrapPanel>
+                <Button Click="ImdbOeffnen" Padding="10,6" Margin="0,0,8,0" ToolTip.Tip="Auf IMDb öffnen">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Background="#F5C518" CornerRadius="4" Padding="6,1">
+                      <TextBlock Text="IMDb" Foreground="Black" FontWeight="Black" FontSize="14" />
+                    </Border>
+                    <TextBlock Text="{Binding Auswahl.WertungText}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="/10" Classes="klein" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Auswahl.Imdb.StimmenText}" Classes="klein" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Border Padding="10,4" CornerRadius="6" Margin="0,0,8,0" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                        IsVisible="{Binding Omdb.RottenTomatoes, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <StackPanel>
+                    <TextBlock Text="ROTTEN TOMATOES" FontSize="9" FontWeight="Bold" Foreground="#FA320A" />
+                    <TextBlock Text="{Binding Omdb.RottenTomatoes}" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+                <Border Padding="10,4" CornerRadius="6" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                        IsVisible="{Binding Omdb.Metacritic, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <StackPanel>
+                    <TextBlock Text="METACRITIC" FontSize="9" FontWeight="Bold" Foreground="#66CC33" />
+                    <TextBlock Text="{Binding Omdb.Metacritic}" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+              </WrapPanel>
+              <TextBlock Name="ImdbZeile" Opacity="0.65" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Knöpfe -->
+            <WrapPanel>
+              <Button Click="AuswahlLaden" Classes="accent" Margin="0,0,8,6" HotKey="Ctrl+D" ToolTip.Tip="Herunterladen und umwandeln (Strg+D)">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Classes="symbol" Text="&#xE896;" VerticalAlignment="Center" />
+                  <TextBlock Text="Laden" />
+                </StackPanel>
+              </Button>
+              <Button Content="{Binding SeitenKnopf}" Click="SendungsseiteOeffnen" Margin="0,0,8,6" />
+              <TextBlock Text="{Binding DownloadHinweis}" VerticalAlignment="Center" Opacity="0.65" />
+            </WrapPanel>
+            <TextBlock IsVisible="{Binding SeiteWeg}" Classes="klein" TextWrapping="Wrap"
+                       Text="ⓘ Die Sendungsseite ist nicht mehr online. Das Video lässt sich trotzdem laden." />
+
+            <TextBlock Text="{Binding Auswahl.Film.Beschreibung}" TextWrapping="Wrap" Opacity="0.8" />
+
+            <Grid Name="Infos" ColumnDefinitions="Auto,*" />
+          </StackPanel>
+        </ScrollViewer>
+      </Panel>
+    </Border>
+  </Grid>
+</Window>
