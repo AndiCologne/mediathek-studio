@@ -4,7 +4,7 @@
 
 # Mediathek Studio
 
-Eine moderne macOS-App für die Mediatheken von ARD, ZDF, arte, 3sat und den
+Eine moderne App für macOS und Windows für die Mediatheken von ARD, ZDF, arte, 3sat und den
 Dritten Programmen. Filme suchen, auswählen, herunterladen und platzsparend
 auf einer SSD, einer internen Platte oder einem NAS ablegen.
 
@@ -13,6 +13,13 @@ auf einer SSD, einer internen Platte oder einem NAS ablegen.
 <p align="center">
   <img src="docs/screenshot.png" alt="Mediathek Studio: Filmliste mit IMDb-Bewertungen und Detailansicht mit Kinoposter" width="100%">
 </p>
+
+## Download
+
+| | |
+|---|---|
+| **Windows 10/11** (Beta) | [Installer herunterladen](https://github.com/AndiCologne/mediathek-studio/releases) · [Anleitung](https://github.com/AndiCologne/mediathek-studio/wiki/Windows-Installation) |
+| **macOS 15+** | [Selbst bauen](https://github.com/AndiCologne/mediathek-studio/wiki/Selbst-kompilieren) |
 
 ## Funktionen
 
