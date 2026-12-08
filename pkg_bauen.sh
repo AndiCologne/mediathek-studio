@@ -9,7 +9,8 @@
 # ffmpeg wird beim ersten Mal einmalig aus dem Quellcode gebaut (ca. 5 Minuten),
 # ohne fremde Bibliotheken – so läuft es auf jedem Mac, auch ohne Homebrew.
 set -e
-cd "$(dirname "$0")"
+PROJEKT="$(cd "$(dirname "$0")" && pwd)"
+cd "$PROJEKT"
 
 VERSION="${VERSION:-0.3.0}"
 FFMPEG_VERSION="7.1.1"
@@ -40,8 +41,7 @@ if [[ ! -x "$FFMPEG_ORDNER/ffmpeg" ]]; then
   make -j"$(sysctl -n hw.ncpu)" > /dev/null
   mkdir -p "$FFMPEG_ORDNER"
   cp ffmpeg ffprobe LICENSE.md COPYING.LGPLv2.1 "$FFMPEG_ORDNER/"
-  cd - > /dev/null
-  cd "$(dirname "$0")"
+  cd "$PROJEKT"
 fi
 
 # Prüfen: nur Systembibliotheken, https und Apple-Encoder vorhanden

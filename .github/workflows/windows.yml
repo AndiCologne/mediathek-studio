@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths: ["windows/**", ".github/workflows/windows.yml"]
     tags: ["v*"]
+  # Wenn auf dem Mac mit ./pkg_bauen.sh --veroeffentlichen eine Version angelegt wird
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
