@@ -3,7 +3,9 @@
 set -e
 cd "$(dirname "$0")"
 BUILD="$HOME/Library/Caches/MediathekStudio-Build"
-APP="build/Mediathek Studio.app"
+# Die App wird außerhalb von iCloud gebaut: iCloud hängt Zusatzinfos an Dateien,
+# mit denen sich die App nicht signieren lässt („detritus not allowed“).
+APP="$BUILD/app/Mediathek Studio.app"
 VERSION="${VERSION:-0.3.0}"
 
 zsh ./schluessel_erzeugen.sh
@@ -48,6 +50,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # Ohne Entwickler-Account: lokal signieren, damit macOS die App startet
+xattr -cr "$APP"
 codesign --force --deep --sign - "$APP"
-echo "Fertig: $(pwd)/$APP"
-[[ -z "$CI" ]] && open -R "$APP" || true
+
+# Kopie in den Projektordner (build/)
+mkdir -p build
+rm -rf "build/Mediathek Studio.app"
+ditto "$APP" "build/Mediathek Studio.app"
+echo "Fertig: $(pwd)/build/Mediathek Studio.app"
+[[ -z "$CI" ]] && open -R "build/Mediathek Studio.app" || true

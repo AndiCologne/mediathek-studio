@@ -17,6 +17,7 @@ FFMPEG_VERSION="7.1.1"
 CACHE="$HOME/Library/Caches/MediathekStudio-Build"
 FFMPEG_ORDNER="$CACHE/ffmpeg-$FFMPEG_VERSION"
 PKG="build/MediathekStudio-$VERSION.pkg"
+mkdir -p build
 
 if [[ ! -f .tmdb-schluessel ]]; then
   echo "Hinweis: .tmdb-schluessel fehlt – das Paket zeigt keine Kinoposter."
@@ -60,7 +61,8 @@ echo "✓ App gebaut"
 echo "▶ Installer-Paket wird gebaut …"
 ROOT="$CACHE/pkg-root"
 rm -rf "$ROOT" && mkdir -p "$ROOT/Applications"
-cp -R "build/Mediathek Studio.app" "$ROOT/Applications/"
+ditto "$CACHE/app/Mediathek Studio.app" "$ROOT/Applications/Mediathek Studio.app"
+xattr -cr "$ROOT"
 pkgbuild --analyze --root "$ROOT" "$CACHE/komponenten.plist" > /dev/null
 plutil -replace 0.BundleIsRelocatable -bool NO "$CACHE/komponenten.plist"
 pkgbuild --root "$ROOT" --component-plist "$CACHE/komponenten.plist" \

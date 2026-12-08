@@ -80,7 +80,7 @@ jobs:
       - name: Installer-Paket bauen
         run: |
           mkdir -p ausgabe/root/Applications
-          cp -R "build/Mediathek Studio.app" ausgabe/root/Applications/
+          ditto "build/Mediathek Studio.app" "ausgabe/root/Applications/Mediathek Studio.app"
           pkgbuild --analyze --root ausgabe/root ausgabe/komponenten.plist
           plutil -replace 0.BundleIsRelocatable -bool NO ausgabe/komponenten.plist
           pkgbuild --root ausgabe/root --component-plist ausgabe/komponenten.plist \
