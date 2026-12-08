@@ -89,7 +89,8 @@ struct ContentView: View {
             if case .gespeichert(let id) = neu, let g = filterStore.eintrag(id) {
                 filter = g.filter
             }
-            auswahl = []
+            // Tabellenauswahl erst nach dem Ereignis leeren (vermeidet die NSTableView-Warnung)
+            DispatchQueue.main.async { auswahl = [] }
         }
         .task(id: Neuberechnung(bereich: bereich, suchtext: suchtext, filter: filter,
                                 filme: filmliste.filme.count, imdb: imdb.treffer.count,

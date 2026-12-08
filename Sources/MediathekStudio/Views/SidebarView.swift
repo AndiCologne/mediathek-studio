@@ -52,7 +52,7 @@ struct SidebarView: View {
                             Label(name, systemImage: "antenna.radiowaves.left.and.right")
                                 .tag(Bereich.sender(name))
                                 .contextMenu {
-                                    Button("Ausblenden") { senderStore.setzen(name, sichtbar: false) }
+                                    Button("Ausblenden") { DispatchQueue.main.async { senderStore.setzen(name, sichtbar: false) } }
                                 }
                         }
                     }
@@ -67,7 +67,7 @@ struct SidebarView: View {
                             .foregroundStyle(.secondary)
                             .tag(Bereich.sender(name))
                             .contextMenu {
-                                Button("Einblenden") { senderStore.setzen(name, sichtbar: true) }
+                                Button("Einblenden") { DispatchQueue.main.async { senderStore.setzen(name, sichtbar: true) } }
                             }
                     }
                 }
@@ -116,7 +116,13 @@ struct SidebarView: View {
     }
 
     /// List braucht eine optionale Auswahl.
+    /// List braucht eine optionale Auswahl. Die Änderung wird erst nach dem
+    /// Auswahl-Ereignis der Liste weitergegeben – sonst baut SwiftUI die Liste
+    /// mitten im Ereignis um (Warnung „reentrant operation in its NSTableView delegate“).
     private var auswahl: Binding<Bereich?> {
-        Binding(get: { bereich }, set: { if let neu = $0 { bereich = neu } })
+        Binding(get: { bereich }, set: { neu in
+            guard let neu, neu != bereich else { return }
+            DispatchQueue.main.async { bereich = neu }
+        })
     }
 }
