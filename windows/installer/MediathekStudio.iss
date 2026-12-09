@@ -50,6 +50,26 @@ Source: "{#Quelle}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cre
 [Icons]
 Name: "{autoprograms}\Mediathek Studio"; Filename: "{app}\MediathekStudio.exe"
 Name: "{autodesktop}\Mediathek Studio"; Filename: "{app}\MediathekStudio.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Mediathek Studio deinstallieren"; Filename: "{uninstallexe}"
+
+[UninstallDelete]
+; Was die App selbst im Programmordner anlegt
+Type: filesandordirs; Name: "{app}"
 
 [Run]
 Filename: "{app}\MediathekStudio.exe"; Description: "Mediathek Studio jetzt starten"; Flags: nowait postinstall skipifsilent
+
+[Code]
+{ Beim Deinstallieren fragen, ob auch Einstellungen und zwischengespeicherte Daten weg sollen. }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
+  begin
+    if MsgBox('Sollen auch deine Einstellungen, gespeicherten Filter und die zwischengespeicherten Daten (Filmliste, Bewertungen, etwa 500 MB) gelöscht werden?' + #13#10#13#10 +
+              'Deine geladenen Filme bleiben in jedem Fall erhalten.', mbConfirmation, MB_YESNO) = IDYES then
+    begin
+      DelTree(ExpandConstant('{userappdata}\MediathekStudio'), True, True, True);
+      DelTree(ExpandConstant('{localappdata}\MediathekStudio'), True, True, True);
+    end;
+  end;
+end;

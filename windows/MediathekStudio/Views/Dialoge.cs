@@ -429,6 +429,31 @@ public sealed class EinstellungenFenster : Window
         inhalt.Children.Add(Feld("Eigener TMDB-Schlüssel", e.EigenerTmdbSchluessel, v => e.EigenerTmdbSchluessel = v));
         inhalt.Children.Add(Feld("OMDb-Schlüssel (Rotten Tomatoes, Metacritic)", e.OmdbSchluessel, v => e.OmdbSchluessel = v));
 
+        // Deinstallieren
+        var deinstaller = Path.Combine(AppContext.BaseDirectory, "unins000.exe");
+        if (File.Exists(deinstaller))
+        {
+            inhalt.Children.Add(Bau.Ueberschrift("Mediathek Studio entfernen"));
+            inhalt.Children.Add(Bau.Text("Entfernt die App von diesem PC. Deine geladenen Filme bleiben erhalten.", 12, deckkraft: 0.6));
+            var entfernen = Bau.Knopf("Deinstallieren …", async () =>
+            {
+                if (!await HinweisFenster.ZeigenAsync(this, "Mediathek Studio deinstallieren",
+                        "Die App wird beendet und das Deinstallationsprogramm gestartet. Deine geladenen Filme bleiben erhalten.",
+                        "Deinstallieren", "Abbrechen")) return;
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(deinstaller) { UseShellExecute = true });
+                    Environment.Exit(0);
+                }
+                catch (Exception ex)
+                {
+                    await HinweisFenster.ZeigenAsync(this, "Deinstallieren nicht möglich", ex.Message);
+                }
+            });
+            entfernen.Margin = new Thickness(0, 6, 0, 0);
+            inhalt.Children.Add(entfernen);
+        }
+
         var unten = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(24, 12) };
         unten.Children.Add(Bau.Knopf("Fertig", Close, betont: true));
         var dock = new DockPanel();
