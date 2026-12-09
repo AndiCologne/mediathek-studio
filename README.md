@@ -78,6 +78,11 @@ Einstellungen eintragen.
 Die Inhalte gehören den jeweiligen Sendern. Die App lädt nur, was in den
 Mediatheken frei verfügbar ist, für die private Nutzung.
 
+## Datenschutz und Signierung
+
+- [Datenschutzerklärung / Privacy Policy](PRIVACY.md)
+- [Code Signing Policy](CODE_SIGNING.md)
+
 ## Lizenz
 
 GPL v3 – siehe [LICENSE](LICENSE).
